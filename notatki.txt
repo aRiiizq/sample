@@ -1,0 +1,106 @@
+1.Po dodaniu nowego lokalu i wpisaniu mu kosztów energii i usunięciu go, koszta energii nie zniknęły ale lokal tak.
+  Dodanie PONOWNIE tego samego lokalu i dodanie nowych kosztów nie aktualizuje się.
+  Tzn dodaje ten sam lokal po usunięciu i koszt energii zostaje taki jak poprzednio przed usunięciem
+2.Dodać zapisywanie danych w bazie (zbudować backend)
+
+Layer	            Technology	                                            Description
+Frontend	        Next.js + React + TypeScript	                        UI and routing
+ORM	                Prisma	                                                Type-safe ORM for SQL and MongoDB
+Database	        PostgreSQL (Supabase / Neon)	                        Structured data storage
+API	                Next.js App Router + API routes or Server Actions	    Server logic
+Auth	            NextAuth.js (or Clerk, Auth0)	                        Authentication
+Styling	            Tailwind CSS (or ShadCN UI)	                            Styling component library
+Deployment	        Vercel	                                                Perfect for Next.js apps 
+
+
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+1.PRISMA - An ORM is a tool that lets you interact with your database using code objects instead of writing raw SQL queries.
+           Converts your TypeScript/JavaScript models into database tables automatically.
+
+// schema.prisma
+model User {
+  id    Int    @id @default(autoincrement()) 
+  email String @unique
+  name  String?
+}
+
+import { prisma } from "@/lib/prisma";
+
+const users = await prisma.user.findMany({
+  where: { email: "example@email.com" },
+});
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+2.Next.js App Router + API Routes / Server Actions - Introduced with Next.js 13+, the App Router is the new way to structure your app using the app/ directory.
+             It allows layouts, nested routes, server components, and data fetching right in your UI code.
+app/
+  └── dashboard/
+        ├── page.tsx        ← renders DashboardPage component
+        └── layout.tsx      ← layout for all /dashboard routes
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+2b.API Routes - Next.js can also act as a backend: In app/api/... (or pages/api/... in older versions), you can create server-side API endpoints.
+
+// app/api/users/route.ts
+import { prisma } from "@/lib/prisma";
+import { NextResponse } from "next/server";
+
+export async function GET() {
+  const users = await prisma.user.findMany();
+  return NextResponse.json(users);
+}
+
+That file automatically becomes /api/users endpoint.
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+2c.Server Actions (Next.js 14+) - Let you run server-side code directly from your components — without defining a separate API route.
+
+// app/page.tsx
+"use server";
+
+export async function createUser(formData: FormData) {
+  const name = formData.get("name");
+  await prisma.user.create({ data: { name } });
+}
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+3.NextAuth.js - Authentication library made specifically for Next.js applications.
+
+That sets up logins with GitHub — and your app can use useSession() to check the logged-in user:
+
+// app/api/auth/[...nextauth]/route.ts
+import NextAuth from "next-auth";
+import GitHubProvider from "next-auth/providers/github";
+
+export const authOptions = {
+  providers: [
+    GitHubProvider({
+      clientId: process.env.GITHUB_ID!,
+      clientSecret: process.env.GITHUB_SECRET!,
+    }),
+  ],
+};
+
+const handler = NextAuth(authOptions);
+export { handler as GET, handler as POST };
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+4.Vercel - A cloud platform made by the creators of Next.js — it’s the easiest way to deploy and host Next.js apps.
+
+
+[Next.js App Router]  — Handles pages, rendering, and routing
+         ↑
+[API Routes / Server Actions] — Handle backend logic or database access
+         ↑
+[ORM (Prisma)] — Talks to your database (Postgres, etc.)
+         ↑
+[NextAuth.js] — Handles authentication and user sessions
+         ↑
+[Vercel] — Hosts, deploys, and scales the entire app

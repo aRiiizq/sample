@@ -1,103 +1,286 @@
-import Image from "next/image";
+// app/page.tsx
+'use client'
 
-export default function Home() {
+import { useState } from 'react'
+import { DashboardStats } from '../components/DashboardStats'
+import { OfficeTable } from '../components/OfficeTable'
+import { EnergyCalculator } from '../components/EnergyCalculator'
+import { AddOfficeModal } from '../components/AddOfficeModal'
+import { RentOfficeModal } from '../components/RentOfficeModal'
+
+export interface Office {
+  id: number
+  number: string
+  floor: number
+  is_rented: boolean
+  tenant_name?: string
+  monthly_rent?: number
+  contract_start?: string
+  contract_end?: string
+  tenant_email?: string
+  tenant_phone?: string
+  rent_paid?: boolean
+  energy_paid?: boolean
+}
+
+export interface TenantData {
+  tenant_name: string
+  monthly_rent: number
+  contract_start: string
+  contract_end: string
+  tenant_email: string
+  tenant_phone: string
+}
+
+export interface EnergyConsumption {
+  id: number
+  office_id: number
+  office_number: string
+  month: number
+  year: number
+  consumption_kwh: number
+  multiplier: number
+  total_cost: number
+}
+
+// Updated initial sample data with payment status 
+const initialOffices: Office[] = [
+  {
+    id: 1,
+    number: '101',
+    floor: 1,
+    is_rented: true,
+    tenant_name: 'Tech Solutions Inc',
+    monthly_rent: 1200,
+    contract_start: '2024-01-01',
+    contract_end: '2024-12-31',
+    tenant_email: 'contact@techsolutions.com',
+    tenant_phone: '+1-555-0101',
+    rent_paid: true,
+    energy_paid: false
+  },
+  {
+    id: 2,
+    number: '102',
+    floor: 1,
+    is_rented: false,
+    rent_paid: false,
+    energy_paid: false
+  },
+  {
+    id: 3,
+    number: '103',
+    floor: 1,
+    is_rented: true,
+    tenant_name: 'Creative Agency',
+    monthly_rent: 1500,
+    contract_start: '2024-02-01',
+    contract_end: '2025-01-31',
+    tenant_email: 'hello@creative.com',
+    tenant_phone: '+1-555-0102',
+    rent_paid: true,
+    energy_paid: true
+  },
+  {
+    id: 4,
+    number: '104',
+    floor: 1,
+    is_rented: false,
+    rent_paid: false,
+    energy_paid: false
+  },
+  {
+    id: 5,
+    number: '105',
+    floor: 1,
+    is_rented: true,
+    tenant_name: 'Marketing Pro',
+    monthly_rent: 1100,
+    contract_start: '2024-03-01',
+    contract_end: '2024-12-31',
+    tenant_email: 'info@marketingpro.com',
+    tenant_phone: '+1-555-0103',
+    rent_paid: false,
+    energy_paid: false
+  },
+  {
+    id: 6,
+    number: '201',
+    floor: 2,
+    is_rented: false,
+    rent_paid: false,
+    energy_paid: false
+  },
+  {
+    id: 7,
+    number: '202',
+    floor: 2,
+    is_rented: true,
+    tenant_name: 'Design Studio',
+    monthly_rent: 1800,
+    contract_start: '2024-01-15',
+    contract_end: '2025-01-14',
+    tenant_email: 'studio@design.com',
+    tenant_phone: '+1-555-0201',
+    rent_paid: true,
+    energy_paid: true
+  },
+  {
+    id: 8,
+    number: '203',
+    floor: 2,
+    is_rented: false,
+    rent_paid: false,
+    energy_paid: false
+  },
+  {
+    id: 9,
+    number: '301',
+    floor: 3,
+    is_rented: true,
+    tenant_name: 'Law Firm LLC',
+    monthly_rent: 2200,
+    contract_start: '2024-02-01',
+    contract_end: '2025-01-31',
+    tenant_email: 'contact@lawfirm.com',
+    tenant_phone: '+1-555-0301',
+    rent_paid: false,
+    energy_paid: false
+  },
+  {
+    id: 10,
+    number: '302',
+    floor: 3,
+    is_rented: false,
+    rent_paid: false,
+    energy_paid: false
+  },
+]
+
+const initialEnergyData: EnergyConsumption[] = [
+  { id: 1, office_id: 1, office_number: '101', month: 8, year: 2025, consumption_kwh: 89, multiplier: 1.05, total_cost: 93.45 },
+  { id: 2, office_id: 3, office_number: '103', month: 8, year: 2025, consumption_kwh: 120, multiplier: 1.05, total_cost: 126 },
+  { id: 3, office_id: 7, office_number: '202', month: 8, year: 2025, consumption_kwh: 95, multiplier: 1.05, total_cost: 99.75 },
+  { id: 4, office_id: 9, office_number: '301', month: 8, year: 2025, consumption_kwh: 150, multiplier: 1.05, total_cost: 157.5 },
+  { id: 5, office_id: 5, office_number: '105', month: 8, year: 2025, consumption_kwh: 75, multiplier: 1.05, total_cost: 78.75 },
+]
+
+export default function Dashboard() {
+  const [offices, setOffices] = useState<Office[]>(initialOffices)
+  const [energyData, setEnergyData] = useState<EnergyConsumption[]>(initialEnergyData)
+  const [showAddOffice, setShowAddOffice] = useState(false)
+  const [showRentOffice, setShowRentOffice] = useState(false)
+  const [selectedOffice, setSelectedOffice] = useState<Office | null>(null)
+
+  const addOffice = (officeData: Omit<Office, 'id'>) => {
+    const newOffice: Office = {
+      ...officeData,
+      id: Math.max(...offices.map(o => o.id)) + 1,
+      rent_paid: false,
+      energy_paid: false
+    }
+    setOffices([...offices, newOffice])
+  }
+
+  const rentOffice = (officeId: number, tenantData: TenantData) => {
+    setOffices(offices.map(office =>
+      office.id === officeId
+        ? { ...office, is_rented: true, ...tenantData, rent_paid: false, energy_paid: false }
+        : office
+    ))
+  }
+
+  const vacateOffice = (officeId: number) => {
+    setOffices(offices.map(office =>
+      office.id === officeId
+        ? {
+          ...office,
+          is_rented: false,
+          tenant_name: undefined,
+          monthly_rent: undefined,
+          contract_start: undefined,
+          contract_end: undefined,
+          tenant_email: undefined,
+          tenant_phone: undefined,
+          rent_paid: false,
+          energy_paid: false
+        }
+        : office
+    ))
+  }
+
+  const updatePaymentStatus = (officeId: number, paymentType: 'rent' | 'energy', paid: boolean) => {
+    setOffices(offices.map(office =>
+      office.id === officeId
+        ? { ...office, [paymentType === 'rent' ? 'rent_paid' : 'energy_paid']: paid }
+        : office
+    ))
+  }
+
+  const addEnergyConsumption = (data: Omit<EnergyConsumption, 'id' | 'total_cost'>) => {
+    const newEntry: EnergyConsumption = {
+      ...data,
+      id: Math.max(...energyData.map(e => e.id), 0) + 1,
+      total_cost: data.consumption_kwh * data.multiplier
+    }
+    setEnergyData([...energyData, newEntry])
+  }
+
+  const handleRentOffice = (office: Office) => {
+    setSelectedOffice(office)
+    setShowRentOffice(true)
+  }
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="container mx-auto p-6 space-y-6">
+      <div className="flex justify-between items-center">
+        <h1 className="text-3xl font-bold">Office Rental Dashboard</h1>
+        <button
+          onClick={() => setShowAddOffice(true)}
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+        >
+          Add Office
+        </button>
+      </div>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      <DashboardStats offices={offices} energyData={energyData} />
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <OfficeTable
+            offices={offices}
+            energyData={energyData}
+            onVacate={vacateOffice}
+            onRent={handleRentOffice}
+            onUpdatePayment={updatePaymentStatus}
+          />
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+        <div>
+          <EnergyCalculator
+            offices={offices}
+            energyData={energyData}
+            onAddConsumption={addEnergyConsumption}
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        </div>
+      </div>
+
+      {showAddOffice && (
+        <AddOfficeModal
+          onClose={() => setShowAddOffice(false)}
+          onAdd={addOffice}
+        />
+      )}
+
+      {showRentOffice && selectedOffice && (
+        <RentOfficeModal
+          office={selectedOffice}
+          onClose={() => {
+            setShowRentOffice(false)
+            setSelectedOffice(null)
+          }}
+          onRent={rentOffice}
+        />
+      )}
     </div>
-  );
+  )
 }
